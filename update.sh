@@ -13,7 +13,7 @@
 set -euo pipefail
 
 # --- Configuration -----------------------------------------------------------
-REPO_OWNER="community-scripts"
+REPO_OWNER="reptil1990"
 REPO_NAME="ProxmoxVE-Local"
 RAW_BASE="https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/main"
 

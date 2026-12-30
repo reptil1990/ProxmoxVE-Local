@@ -1,23 +1,18 @@
 /**
- * Build-time script: fetch all logos from PocketBase and cache them to public/logos/.
+ * Build-time script: fetch all logos listed in the catalog and cache them to public/logos/.
  * Called as part of `npm run build` so the app starts with logos pre-cached.
  */
 
-import { getPb } from '../src/server/services/pbService';
+import { getScriptCards } from '../src/server/services/pbScripts';
 import { cacheLogos } from '../src/server/services/logoCacheService';
 
 async function main() {
-  console.log('[cache-logos] Fetching script list from PocketBase...');
-  const pb = getPb();
-  const records = await pb.collection('script_scripts').getFullList({
-    fields: 'slug,logo',
-    batch: 500,
-  });
+  console.log('[cache-logos] Fetching script list from the catalog...');
+  const cards = await getScriptCards();
 
-  const entries = records
-     
-    .filter((r) => r.logo)
-    .map((r) => ({ slug: r.slug, url: r.logo }));
+  const entries = cards
+    .filter((card) => card.logo)
+    .map((card) => ({ slug: card.slug, url: card.logo! }));
 
   console.log(`[cache-logos] Caching ${entries.length} logos...`);
    

@@ -52,7 +52,7 @@ export function Footer({ onOpenReleaseNotes }: FooterProps) {
               className="text-muted-foreground hover:text-foreground h-auto gap-1.5 rounded-full px-3 py-1.5 text-xs"
             >
               <a
-                href="https://github.com/community-scripts/ProxmoxVE-Local"
+                href="https://github.com/reptil1990/ProxmoxVE-Local"
                 target="_blank"
                 rel="noopener noreferrer"
               >

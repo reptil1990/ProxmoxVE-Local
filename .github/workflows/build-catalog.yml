@@ -1,0 +1,45 @@
+name: Build script catalog
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+    - cron: "47 3 * * 0"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Refetch every script instead of only changed ones
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-catalog
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: catalog
+          path: catalog
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - name: Build catalog
+        run: node .github/scripts/build-catalog.mjs catalog/catalog.json ${{ (inputs.full || github.event.schedule == '47 3 * * 0') && '--full' || '' }}
+      - name: Publish
+        working-directory: catalog
+        run: |
+          git add catalog.json
+          if git diff --cached --quiet; then
+            echo "Catalog unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Update catalog"
+          git push

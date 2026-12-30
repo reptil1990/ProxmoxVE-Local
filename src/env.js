@@ -11,8 +11,13 @@ export const env = createEnv({
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
-    // PocketBase Configuration
-    PB_URL: z.string().url().default("https://db.community-scripts.org"),
+    // Script metadata catalog (built by .github/workflows/build-catalog.yml)
+    CATALOG_URL: z
+      .string()
+      .url()
+      .default(
+        "https://raw.githubusercontent.com/reptil1990/ProxmoxVE-Local/catalog/catalog.json",
+      ),
     // Repository Configuration (for downloading script files)
     REPO_URL: z.string().url().optional(),
    
@@ -57,8 +62,7 @@ export const env = createEnv({
    */
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
-    // PocketBase Configuration
-    PB_URL: process.env.PB_URL,
+    CATALOG_URL: process.env.CATALOG_URL,
     // Repository Configuration (for downloading script files)
     REPO_URL: process.env.REPO_URL,
    

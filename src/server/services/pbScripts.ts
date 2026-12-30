@@ -1,9 +1,10 @@
 /**
- * PocketBase queries for script data.
- * Mirrors ProxmoxVE-Frontend/lib/pb-queries-server.ts.
- * All queries are unauthenticated (public API).
+ * Script metadata queries.
+ * The records are PocketBase-shaped but come from the catalog file that the
+ * build-catalog workflow publishes, because the PocketBase API of the
+ * community website no longer answers anonymous requests.
  */
-import { getPb, withPbRetry } from "./pbService";
+import { env } from "~/env.js";
 import type {
   ScriptAppVar,
   ScriptArchitecture,
@@ -186,9 +187,6 @@ function toScript(record: Record<string, unknown>): PBScript {
 // Queries
 // ---------------------------------------------------------------------------
 
-const CARD_FIELDS =
-  "id,slug,name,description,logo,type,categories,is_dev,architectures,platforms,is_disabled,is_deleted,privileged,port,updateable,website,documentation,script_created,script_updated,expand.categories.*,expand.type.*";
-
 // ---------------------------------------------------------------------------
 // Server-side in-memory cache (PB data rarely changes, only on resync)
 // ---------------------------------------------------------------------------
@@ -216,66 +214,51 @@ export function invalidatePbCache(): void {
   for (const key of Object.keys(_cache)) delete _cache[key];
 }
 
+interface Catalog {
+  scripts: Record<string, unknown>[];
+  categories: PBCategory[];
+  types: PBScriptType[];
+}
+
+async function loadCatalog(): Promise<Catalog> {
+  const cached = getCached<Catalog>("catalog");
+  if (cached) return cached;
+
+  const res = await fetch(env.CATALOG_URL, { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error(
+      `Catalog request failed: HTTP ${res.status} (${env.CATALOG_URL})`,
+    );
+  }
+  const catalog = (await res.json()) as Catalog;
+  setCache("catalog", catalog);
+  return catalog;
+}
+
 /**
  * Fetch all script cards (lightweight, no install methods / notes).
  * Suitable for the script listing UI.
  */
 export async function getScriptCards(): Promise<PBScriptCard[]> {
-  const cached = getCached<PBScriptCard[]>("scriptCards");
-  if (cached) return cached;
-
-  const pb = getPb();
-  const records = await withPbRetry(() =>
-    pb.collection("script_scripts").getFullList({
-      sort: "name",
-      expand: "categories,type",
-      batch: 500,
-      fields: CARD_FIELDS,
-    }),
-  );
-  const cards = records
-    .map((r) => toCard(r as unknown as Record<string, unknown>))
-    .filter((card) => card.platforms.includes("pve"));
-  setCache("scriptCards", cards);
-  return cards;
+  const { scripts } = await loadCatalog();
+  return scripts
+    .map(toCard)
+    .filter((card) => card.platforms.includes("pve"))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**
  * Fetch all categories, sorted.
  */
 export async function getCategories(): Promise<PBCategory[]> {
-  const cached = getCached<PBCategory[]>("categories");
-  if (cached) return cached;
-
-  const pb = getPb();
-  const records = await withPbRetry(() =>
-    pb.collection("script_categories").getFullList({
-      sort: "sort_order,name",
-      batch: 100,
-    }),
-  );
-  const cats = records as unknown as PBCategory[];
-  setCache("categories", cats);
-  return cats;
+  return (await loadCatalog()).categories;
 }
 
 /**
  * Fetch all script types.
  */
 export async function getScriptTypes(): Promise<PBScriptType[]> {
-  const cached = getCached<PBScriptType[]>("scriptTypes");
-  if (cached) return cached;
-
-  const pb = getPb();
-  const records = await withPbRetry(() =>
-    pb.collection("z_ref_script_types").getFullList({
-      fields: "id,type",
-      batch: 100,
-    }),
-  );
-  const types = records as unknown as PBScriptType[];
-  setCache("scriptTypes", types);
-  return types;
+  return (await loadCatalog()).types;
 }
 
 /**
@@ -283,15 +266,10 @@ export async function getScriptTypes(): Promise<PBScriptType[]> {
  * Returns null when not found.
  */
 export async function getScriptBySlug(slug: string): Promise<PBScript | null> {
-  const pb = getPb();
   try {
-    const record = await withPbRetry(() =>
-      pb
-        .collection("script_scripts")
-        .getFirstListItem(pb.filter("slug = {:slug}", { slug }), {
-          expand: "categories,type",
-        }),
-    );
+    const { scripts } = await loadCatalog();
+    const record = scripts.find((s) => s.slug === slug);
+    if (!record) return null;
     const script = toScript(record);
     return script.platforms.includes("pve") ? script : null;
   } catch {
@@ -301,21 +279,15 @@ export async function getScriptBySlug(slug: string): Promise<PBScript | null> {
 
 /**
  * Fetch all full scripts (with install methods and notes).
- * Use sparingly – fetches the complete records.
  */
 export async function getAllScripts(): Promise<PBScript[]> {
-  const pb = getPb();
-  const records = await withPbRetry(() =>
-    pb.collection("script_scripts").getFullList({
-      sort: "name",
-      expand: "categories,type",
-      batch: 500,
-    }),
-  );
-  return records
-    .map((r) => toScript(r as unknown as Record<string, unknown>))
-    .filter((script) => script.platforms.includes("pve"));
+  const { scripts } = await loadCatalog();
+  return scripts
+    .map(toScript)
+    .filter((script) => script.platforms.includes("pve"))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
+
 
 /**
  * Metadata bundle used by the UI for filtering (categories + types).

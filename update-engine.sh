@@ -10,7 +10,7 @@ set -euo pipefail # Exit on error, undefined vars, pipe failures
 trap 'echo "Error occurred at line $LINENO, command: $BASH_COMMAND"' ERR
 
 # Configuration
-REPO_OWNER="community-scripts"
+REPO_OWNER="reptil1990"
 REPO_NAME="ProxmoxVE-Local"
 GITHUB_API="https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}"
 BACKUP_DIR="/tmp/pve-scripts-backup-$(date +%Y%m%d-%H%M%S)"
@@ -298,7 +298,7 @@ download_release() {
 
 	# Try alternative patterns if not found
 	if [ -z "$extracted_dir" ]; then
-		extracted_dir=$(find "$temp_dir" -maxdepth 1 -type d -name "community-scripts-ProxmoxVE-Local-*" 2>/dev/null | head -1)
+		extracted_dir=$(find "$temp_dir" -maxdepth 1 -type d -name "${REPO_OWNER}-${REPO_NAME}-*" 2>/dev/null | head -1)
 	fi
 
 	if [ -z "$extracted_dir" ]; then
@@ -605,7 +605,7 @@ update_files() {
 	actual_source_dir=$(find "$source_dir" -maxdepth 1 -type d -name "${REPO_NAME}-*" | head -1)
 
 	if [ -z "$actual_source_dir" ]; then
-		actual_source_dir=$(find "$source_dir" -maxdepth 1 -type d -name "community-scripts-ProxmoxVE-Local-*" | head -1)
+		actual_source_dir=$(find "$source_dir" -maxdepth 1 -type d -name "${REPO_OWNER}-${REPO_NAME}-*" | head -1)
 	fi
 
 	# If source_dir itself contains package.json, use it directly
